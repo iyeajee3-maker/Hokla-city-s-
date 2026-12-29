@@ -8,23 +8,41 @@ jobs:
     runs-on: windows-latest
 
     steps:
+      - name: Get game files
+        uses: actions/checkout@v4
+
       - name: Download Chromium
         shell: pwsh
         run: |
-          Invoke-WebRequest `
-            -Uri "https://storage.googleapis.com/chrome-for-testing-public/131.0.6778.204/win64/chrome-win64.zip" `
-            -OutFile chromium.zip
+          $info = Invoke-RestMethod `
+            "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json"
 
-      - name: Prepare package
+          $version = $info.channels.Stable.version
+
+          $url = "https://storage.googleapis.com/chrome-for-testing-public/$version/win64/chrome-win64.zip"
+
+          Invoke-WebRequest $url -OutFile chromium.zip
+
+      - name: Prepare HOKLA CITY
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force package
-          Expand-Archive chromium.zip package
-          Copy-Item launch.bat package/
-          Compress-Archive package/* hokla-cloud.zip
+
+          Expand-Archive chromium.zip -DestinationPath package
+
+          @'
+          @echo off
+          cd /d "%~dp0"
+          start "" "chrome-win64\chrome.exe" --kiosk --no-first-run --disable-extensions "https://iyeajee3-maker.github.io/Hokla-city-s-/"
+          '@ | Set-Content package/launch.bat
+
+      - name: Create ZIP
+        shell: pwsh
+        run: |
+          Compress-Archive -Path package/* -DestinationPath hokla-cloud.zip
 
       - name: Upload ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: hokla-cloud
+          name: HOKLA-CITY-CLOUD
           path: hokla-cloud.zip
