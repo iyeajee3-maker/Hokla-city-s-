@@ -1,5 +1,4 @@
 name: Build HOKLA CITY Cloud Package
-
 on:
   workflow_dispatch:
 
